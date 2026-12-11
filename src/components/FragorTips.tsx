@@ -44,7 +44,7 @@ const FragorTips = () => {
           <div className="bg-muted p-4 rounded-lg">
             <p className="text-base font-medium">Tips:</p>
             <p className="text-base text-foreground mt-1">
-              Kontakta oss för professionell hjälp med bouppteckning och tömning i rätt ordning. Läs mer om vår <Link to="/dodsbohantering-sundsvall" className="text-primary underline">dödsbohantering i Sundsvall</Link>.
+              Kontakta oss för hjälp med bouppteckning och tömning i rätt ordning. Läs mer om vår <Link to="/dodsbohantering-sundsvall" className="text-primary underline">dödsbohantering i Sundsvall</Link>.
             </p>
           </div>
         </div>
@@ -274,7 +274,7 @@ content: (
                   <span>
                     <span className="font-medium">Dödsfallsintyg:</span>
                     <br />
-                    Läkare anmäler dödsfallet till Skatteverket, men du kan beställa dödsfallsintyg med släktutredning via deras hemsida så snart det registrerats.
+                    Läkare anmäler dödsfallet till Skatteverket. Du behöver ett dödsfallsintyg med släktutredning, som du får från begravningsbyrån eller via skatteverkets hemsida så snart det registrerats.
                   </span>
                 </li>
                 <li className="flex items-start">
@@ -296,7 +296,7 @@ content: (
               <ul className="space-y-3 text-base text-foreground">
                 <li className="flex items-start">
                   <CheckCircle className="h-4 w-4 text-trust-green mr-2 mt-0.5 flex-shrink-0" />
-                  <span>Hitta testamente</span>
+                  <span>Finns ett testamente? </span>
                 </li>
                 <li className="flex items-start">
                   <CheckCircle className="h-4 w-4 text-trust-green mr-2 mt-0.5 flex-shrink-0" />

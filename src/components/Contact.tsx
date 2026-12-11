@@ -213,6 +213,13 @@ const Contact = () => {
                               >
                                 {info.value}
                               </a>
+                            ) : info.title === "Telefon" ? (
+                              <a
+                                href="tel:+46761169554"
+                                className="text-foreground font-medium underline hover:text-primary transition-colors"
+                              >
+                                {info.value}
+                              </a>
                             ) : (
                               <p className="text-foreground font-medium">{info.value}</p>
                             )}

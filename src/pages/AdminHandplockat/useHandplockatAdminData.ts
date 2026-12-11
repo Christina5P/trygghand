@@ -1,6 +1,27 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 
+const LISTINGS_PAGE_SIZE = 500;
+
+async function fetchAllListings() {
+  const listings: any[] = [];
+
+  for (let from = 0; ; from += LISTINGS_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("handplockat_listings")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, from + LISTINGS_PAGE_SIZE - 1);
+
+    if (error) throw error;
+
+    const page = data ?? [];
+    listings.push(...page);
+    if (page.length < LISTINGS_PAGE_SIZE) return listings;
+  }
+}
+
 export function useHandplockatAdminData() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,12 +39,7 @@ export function useHandplockatAdminData() {
       setLoading(true);
       setError(null);
       try {
-        const { data: listingsData, error: listingsError } = await supabase
-          .from("handplockat_listings")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(50);
-        if (listingsError) throw listingsError;
+        const listingsData = await fetchAllListings();
 
         const { data: ordersData, error: ordersError } = await supabase
           .from("handplockat_orders")
@@ -63,17 +79,18 @@ export function useHandplockatAdminData() {
           }
           return listing;
         });
+        const activeListings = normalizedListings.filter((listing) => !listing.archived_at);
 
         setKpi({
-          draft:           normalizedListings.filter((l) => l.status === "draft").length ?? 0,
-          available:       normalizedListings.filter((l) => l.status === "available").length ?? 0,
-          reserved:        normalizedListings.filter((l) => l.status === "reserved").length ?? 0,
-          sold:            normalizedListings.filter((l) => l.status === "sold").length ?? 0,
-          reservations_7d: normalizedListings.filter((l) =>
+          draft:           activeListings.filter((l) => l.status === "draft").length ?? 0,
+          available:       activeListings.filter((l) => l.status === "available").length ?? 0,
+          reserved:        activeListings.filter((l) => l.status === "reserved").length ?? 0,
+          sold:            activeListings.filter((l) => l.status === "sold").length ?? 0,
+          reservations_7d: activeListings.filter((l) =>
             l.status === "reserved" &&
             new Date(l.updated_at ?? l.created_at) >= sevenDaysAgo
           ).length ?? 0,
-          sold_sum_30d: normalizedListings
+          sold_sum_30d: activeListings
             ?.filter((l) =>
               l.status === "sold" &&
               new Date(l.updated_at ?? l.created_at) >= thirtyDaysAgo

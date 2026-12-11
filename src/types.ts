@@ -151,6 +151,7 @@ export interface HandplockatListing {
   image_cutout?: string | null;
   images_cutout?: string[] | null;
   published_at?: string | null;
+  archived_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }

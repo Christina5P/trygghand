@@ -2,13 +2,23 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, ChevronDown, Truck } from "lucide-react";
+import { ArrowLeft, ChevronDown, Trash2, Truck } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import { movingItems, truckCapacities } from "./data/items";
 import { ItemCard } from "./components/ItemCard";
 import { CategoryTabs } from "./components/CategoryTabs";
 import { Summary } from "./components/Summary";
-import { getCubePlansForAdmin, getMyCubePlans, saveCubePlan, type CubePlan, type CubePlanPayload } from "@/lib/cubePlans";
+import { deleteCubePlan, getCubePlansForAdmin, getMyCubePlans, saveCubePlan, type CubePlan, type CubePlanPayload } from "@/lib/cubePlans";
 
 interface SelectedItemData {
   quantity: number;
@@ -29,6 +39,8 @@ export default function CubePlannerApp() {
   const [loadingPlans, setLoadingPlans] = useState(false);
   const [savingPlan, setSavingPlan] = useState(false);
   const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null);
+  const [planToDelete, setPlanToDelete] = useState<CubePlan | null>(null);
+  const [deletingPlan, setDeletingPlan] = useState(false);
   const isAdminView = location.pathname.startsWith("/portal/admin/");
 
   const filteredItems = useMemo(() => {
@@ -124,6 +136,27 @@ export default function CubePlannerApp() {
     }
   };
 
+  const handleDeletePlan = async () => {
+    if (!planToDelete) return;
+
+    setDeletingPlan(true);
+    try {
+      await deleteCubePlan(planToDelete.id);
+      setSavedPlans((prev) => prev.filter((plan) => plan.id !== planToDelete.id));
+      toast({ title: "Flyttplanen är raderad" });
+      setPlanToDelete(null);
+    } catch (error) {
+      console.error("Could not delete cube plan", error);
+      toast({
+        title: "Kunde inte radera flyttplanen",
+        description: error instanceof Error ? error.message : "Försök igen om en stund.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingPlan(false);
+    }
+  };
+
   if (loading) return null;
 
   // Always return to customer portal to avoid admin login confusion.
@@ -170,13 +203,47 @@ export default function CubePlannerApp() {
                     <div><dt className="text-muted-foreground">Vikt</dt><dd className="font-semibold">{Number(plan.total_weight_kg).toFixed(0)} kg</dd></div>
                     <div><dt className="text-muted-foreground">Föremål</dt><dd className="font-semibold">{plan.total_items}</dd></div>
                   </dl>
-                  <p className="mt-3 text-muted-foreground">Fordon: {plan.truck_name} ({Number(plan.truck_capacity_m3).toFixed(0)} m3)</p>
+                  <p className="mt-3 text-muted-foreground">Fordon: {plan.truck_name} ({Number(plan.truck_capacity_m3).toLocaleString("sv-SE")} m3)</p>
+                  {isAdminView && (
+                    <button
+                      type="button"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                      onClick={() => setPlanToDelete(plan)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Radera flyttplan
+                    </button>
+                  )}
                 </div>
               )}
             </article>
           ))}
         </div>
       )}
+
+      <AlertDialog open={planToDelete !== null} onOpenChange={(open) => { if (!open && !deletingPlan) setPlanToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Radera flyttplan?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Flyttplanen från {planToDelete?.customer?.name || planToDelete?.customer?.email || "okänd kund"} raderas permanent. Det går inte att ångra.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingPlan}>Avbryt</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 text-white hover:bg-red-700"
+              disabled={deletingPlan}
+              onClick={(event) => {
+                event.preventDefault();
+                void handleDeletePlan();
+              }}
+            >
+              {deletingPlan ? "Raderar..." : "Radera"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 

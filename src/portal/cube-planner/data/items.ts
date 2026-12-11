@@ -101,7 +101,7 @@ export type TruckCapacity = {
 export const truckCapacities: TruckCapacity[] = [
   {
     name: 'Liten skåpbil',
-    volume: 8,
+    volume: 4.2,
     description: 'VW Caddy / Berlingo',
     icon: 'car',
     imageSrc: '/images/liten_skapbil.png',

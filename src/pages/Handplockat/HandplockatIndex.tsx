@@ -170,7 +170,7 @@ export default function HandplockatIndex() {
             <div className="max-w-2xl">
             <p className="mb-5 text-sm font-semibold uppercase tracking-[0.22em] text-[#e6c98e]">Vintage · Retro · Återbruk</p>
             <h1 className="mb-6 max-w-xl font-nunito text-4xl font-bold leading-[1.05] sm:text-6xl">
-              Vintage, retro & handplockade möbler från Sundsvall
+              Vintage, retro & handplockat från Sundsvall
             </h1>
 
             <p className="mb-7 max-w-xl text-lg leading-relaxed text-white/85">

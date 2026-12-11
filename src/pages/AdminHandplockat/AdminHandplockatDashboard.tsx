@@ -158,7 +158,8 @@ export default function AdminHandplockatDashboard() {
 
   const [showPersonalData, setShowPersonalData] = useState(false);
   const [hideSold, setHideSold] = useState(false);
-  const [showArchivedSold, setShowArchivedSold] = useState(false);
+  const [showArchivedListings, setShowArchivedListings] = useState(false);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
   const [featuredIds, setFeaturedIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(FEATURED_LISTINGS_STORAGE_KEY);
@@ -376,6 +377,11 @@ export default function AdminHandplockatDashboard() {
     );
   }
 
+  function isListingArchived(listing: any) {
+    return Boolean(listing.archived_at) ||
+      (listing.status === "sold" && archivedSoldIds.includes(String(listing.id)));
+  }
+
   const visibleListings = useMemo(() => {
     let next = [...listings];
 
@@ -390,8 +396,8 @@ export default function AdminHandplockatDashboard() {
       next = next.filter((l) => l.status !== "sold");
     }
 
-    if (!showArchivedSold) {
-      next = next.filter((l) => !(l.status === "sold" && archivedSoldIds.includes(String(l.id))));
+    if (!showArchivedListings) {
+      next = next.filter((listing) => !isListingArchived(listing));
     }
 
     next.sort((a, b) => {
@@ -421,7 +427,7 @@ export default function AdminHandplockatDashboard() {
     });
 
     return next;
-  }, [listings, hideSold, showArchivedSold, archivedSoldIds, listingSort]);
+  }, [listings, hideSold, showArchivedListings, archivedSoldIds, listingSort]);
 
   const visiblePurchaseInterests = useMemo(() => {
     const next = [...purchaseInterests];
@@ -540,6 +546,39 @@ export default function AdminHandplockatDashboard() {
     setConfirmDelete(null);
   }
 
+  async function handleArchiveListing(listing: any) {
+    const id = String(listing.id);
+    const isLegacyArchived = listing.status === "sold" && archivedSoldIds.includes(id);
+
+    if (isLegacyArchived && !listing.archived_at) {
+      toggleArchiveSold(id);
+      return;
+    }
+
+    const isArchived = Boolean(listing.archived_at);
+    setArchivingId(id);
+
+    try {
+      const { error } = await supabase
+        .from("handplockat_listings")
+        .update({ archived_at: isArchived ? null : new Date().toISOString() })
+        .eq("id", id);
+
+      if (error) {
+        alert(`Kunde inte ${isArchived ? "återställa" : "arkivera"} annons: ${error.message}`);
+        return;
+      }
+
+      if (isLegacyArchived) toggleArchiveSold(id);
+      reload();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Okänt fel";
+      alert(`Kunde inte ${isArchived ? "återställa" : "arkivera"} annons: ${message}`);
+    } finally {
+      setArchivingId(null);
+    }
+  }
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="flex items-center justify-between mb-8">
@@ -604,10 +643,10 @@ export default function AdminHandplockatDashboard() {
                 </button>
 
                 <button
-                  onClick={() => setShowArchivedSold((v) => !v)}
+                  onClick={() => setShowArchivedListings((v) => !v)}
                   className="text-sm border rounded px-3 py-1 hover:bg-muted"
                 >
-                  {showArchivedSold ? "Dölj arkiverade" : "Visa arkiverade"}
+                  {showArchivedListings ? "Dölj arkiverade" : "Visa arkiverade"}
                 </button>
               </div>
             </div>
@@ -802,14 +841,17 @@ export default function AdminHandplockatDashboard() {
                               {deletingId === l.id ? "..." : "Ta bort"}
                             </button>
 
-                            {l.status === "sold" && (
-                              <button
-                                onClick={() => toggleArchiveSold(String(l.id))}
-                                className="bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 text-xs font-semibold px-3 py-1.5 rounded transition"
-                              >
-                                {archivedSoldIds.includes(String(l.id)) ? "Återställ" : "Arkivera"}
-                              </button>
-                            )}
+                            <button
+                              onClick={() => handleArchiveListing(l)}
+                              disabled={archivingId === String(l.id)}
+                              className="bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 text-xs font-semibold px-3 py-1.5 rounded transition disabled:opacity-50"
+                            >
+                              {archivingId === String(l.id)
+                                ? "..."
+                                : isListingArchived(l)
+                                ? "Återställ"
+                                : "Arkivera"}
+                            </button>
                           </div>
                         </div>
                       </td>

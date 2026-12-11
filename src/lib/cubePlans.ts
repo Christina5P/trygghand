@@ -54,6 +54,17 @@ export async function getMyCubePlans() {
   return (data ?? []) as CubePlan[];
 }
 
+export async function deleteCubePlan(id: string) {
+  const { data, error } = await supabase
+    .from("cube_plans")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error("Flyttplanen kunde inte raderas.");
+}
+
 export async function getCubePlansForAdmin() {
   const { data, error } = await supabase
     .from("cube_plans")
